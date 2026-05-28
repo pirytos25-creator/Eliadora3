@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#8b6914">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Eliadora">
+<meta name="description" content="Interaktywne drzewo genealogiczne dla projektu wsparcia dobrostanu Seniorów.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/lucid-academy-icon.png">
+<link rel="apple-touch-icon" href="assets/lucid-academy-icon.png">
+<title>Eliadora</title>
+<link rel="stylesheet" href="eliadora.css">
+<script src="eliadora-export-sources.js"></script>
+<script src="eliadora-data.js"></script>
+</head>
+<body class="theme-nature">
+
+<header id="app-header">
+  <div id="title-block">
+    <div id="family-title"><span id="family-label">Rodzina</span>&nbsp;<span id="family-name">Góreckich</span><button id="family-name-edit" type="button" title="Zmień nazwę rodu" aria-label="Zmień nazwę rodu" onclick="openFamilyNameEditor()">✎</button></div>
+    <div id="app-brand">Eliadora &middot; <span id="app-subtitle">drzewo genealogiczne</span></div>
+    <aside id="lucid-academy-badge" title="Lucid Academy" aria-label="Lucid Academy">
+      <img src="assets/lucid-academy-icon.png" alt="">
+    </aside>
+  </div>
+  <div id="lang-switcher">
+    <div id="nav-tools" role="group" aria-label="Nawigacja">
+      <button class="nav-btn" id="nav-back" onclick="goHistory(-1)" title="Wstecz" aria-label="Wstecz">‹</button>
+      <button class="nav-btn" id="nav-forward" onclick="goHistory(1)" title="Dalej" aria-label="Dalej">›</button>
+      <button class="nav-btn" onclick="navHome()" title="Osoba główna" aria-label="Przejdź do osoby głównej">⌂</button>
+      <input id="person-search" list="people-search-list" placeholder="Szukaj osoby" aria-label="Szukaj osoby po imieniu" onchange="navSearchCommit()" onkeydown="if(event.key==='Enter') navSearchCommit()">
+      <datalist id="people-search-list"></datalist>
+      <button class="nav-btn" onclick="centerCurrent()" title="Wyśrodkuj" aria-label="Wyśrodkuj drzewo">◎</button>
+      <button class="nav-btn" onclick="zoomTree(-0.1)" title="Pomniejsz" aria-label="Pomniejsz drzewo">−</button>
+      <button class="nav-btn" id="zoom-label" onclick="resetZoom()" title="Reset zoom" aria-label="Resetuj powiększenie do 100 procent">100%</button>
+      <button class="nav-btn" onclick="zoomTree(0.1)" title="Powiększ" aria-label="Powiększ drzewo">+</button>
+    </div>
+    <div id="theme-switcher" role="group" aria-label="Tło">
+      <button class="theme-btn active" data-theme="nature" onclick="setTheme('nature')" title="Pergamin klasyczny" aria-label="Pergamin klasyczny"></button>
+      <button class="theme-btn" data-theme="deco20" onclick="setTheme('deco20')" title="Papirus" aria-label="Papirus"></button>
+      <button class="theme-btn" data-theme="interwar" onclick="setTheme('interwar')" title="Pergamin welinowy" aria-label="Pergamin welinowy"></button>
+      <button class="theme-btn" data-theme="prl" onclick="setTheme('prl')" title="Pergamin dymny" aria-label="Pergamin dymny"></button>
+    </div>
+    <div class="quick-tools" role="group" aria-label="Dostępność i muzyka">
+      <button class="tool-btn" id="senior-toggle" type="button" onclick="toggleSeniorMode()" title="Tryb Senior: większe litery">SENIOR</button>
+      <div id="senior-scale-controls" title="Skala trybu Senior">
+        <input id="senior-scale" type="range" min="110" max="170" step="5" value="122" oninput="setSeniorScale(this.value)">
+        <span id="senior-scale-label">122%</span>
+      </div>
+      <div id="music-controls">
+        <button class="tool-btn" id="music-toggle" type="button" onclick="toggleBackgroundMusic()" title="Muzyka w tle" aria-label="Włącz/wyłącz muzykę w tle">♪</button>
+        <input id="music-volume" type="range" min="0" max="100" value="35" oninput="setBackgroundVolume(this.value)" title="Głośność muzyki" aria-label="Głośność muzyki w tle">
+        <span id="music-label" aria-hidden="true">35%</span>
+      </div>
+    </div>
+    <button class="export-btn" id="help-btn" onclick="openHelpTutorial()" title="Samouczek obsługi i edycji" aria-label="Otwórz samouczek obsługi i edycji drzewa">HELP</button>
+    <button class="export-btn" id="story-btn" onclick="startStoryMode()" title="Opowieść rodziny — kamera przeleci przez drzewo" aria-label="Tryb opowieści: automatyczna prezentacja drzewa">🎬 Opowieść</button>
+    <button class="export-btn" id="diy-tab-btn" onclick="startDiyTree()" title="Utwórz własne drzewo od zera" aria-label="Zrób to sam: własne drzewo od zera">Zrób to sam</button>
+    <button class="export-btn" id="cover-btn" onclick="showCover()" title="Okładka" aria-label="Pokaż okładkę księgi">📖</button>
+    <button class="export-btn" id="pdf-btn" onclick="exportToPDF()" title="Eksport PDF" aria-label="Eksportuj drzewo do PDF">📄 PDF</button>
+    <button class="export-btn" id="print-btn" onclick="printTree()" title="Drukuj" aria-label="Drukuj drzewo">🖨</button>
+    <button class="export-btn" id="export-btn" onclick="exportDataFile()" aria-label="Pobierz dane jako plik JS">↓ JS</button>
+    <button class="export-btn" style="border-color:#a05030;color:#e0a070" onclick="resetToDataFile()" aria-label="Przywróć oryginalne dane">↺ Reset</button>
+    <button class="lang-btn active" data-lang="pl" aria-label="Polski">PL</button>
+    <button class="lang-btn" data-lang="en" aria-label="English">EN</button>
+    <button class="lang-btn" data-lang="es" aria-label="Español">ES</button>
+    <button class="lang-btn" data-lang="fr" aria-label="Français">FR</button>
+  </div>
+</header>
+
+<audio id="background-music" src="assets/The_Keeper_s_Ledger.mp3" preload="auto" loop></audio>
+<aside id="learning-banner" aria-label="Tryb nauki">
+  <span id="mode-banner-title">Drzewo do nauki</span>
+  <button class="learning-banner-btn primary" id="mode-banner-primary" type="button" onclick="openHelpTutorial(6)">Praktyka</button>
+  <button class="learning-banner-btn" id="mode-banner-reset" type="button" onclick="resetLearningTree()">Reset nauki</button>
+  <button class="learning-banner-btn" id="mode-banner-export-html" type="button" onclick="exportDiyAsStandaloneHTML()" style="display:none">📦 Eksport HTML</button>
+  <button class="learning-banner-btn" id="mode-banner-import-html" type="button" onclick="document.getElementById('diy-import-input').click()" style="display:none">📥 Importuj HTML</button>
+  <input id="diy-import-input" type="file" accept=".html,.htm,.js,.json,text/html,application/json,text/javascript" style="display:none" onchange="importDiyFromStandaloneHTML(this)">
+  <button class="learning-banner-btn" id="mode-banner-exit" type="button" onclick="exitSandboxTree()">Wróć</button>
+</aside>
+<section id="diy-builder-overlay" aria-hidden="true">
+  <div id="diy-builder-panel">
+    <div id="diy-builder-topbar">
+      <div>
+        <strong>Kreator drzewa</strong>
+        <span>Zakładka „Zrób to sam” zaczyna się tutaj. Wypełnij kolejne pokolenia, a Eliadora zbuduje drzewo.</span>
+      </div>
+      <button type="button" onclick="closeDiyBuilder()" aria-label="Zamknij kreator">×</button>
+    </div>
+    <div id="diy-builder-root"></div>
+  </div>
+</section>
+<div id="tree-container"><svg id="tree-svg"></svg></div>
+<button id="orphan-btn" onclick="showOrphans()"></button>
+
+<!-- SIDEBAR ─────────────────────────────────────────────────────────────── -->
+<aside id="sidebar">
+  <button id="sb-toggle" aria-label="Toggle sidebar">
+    <span id="sb-arrow">&#9664;</span>
+  </button>
+  <div id="sb-scroll">
+    <div id="sb-inner">
+
+      <div id="sb-photo-wrap">
+        <svg id="sb-photo-svg" width="144" height="144" viewBox="0 0 144 144"></svg>
+      </div>
+
+      <h2 id="sb-fullname"></h2>
+      <div id="sb-info"></div>
+
+      <div class="sb-section">
+        <div class="sb-section-title" id="sb-bio-title"></div>
+        <p id="sb-bio-text"></p>
+      </div>
+
+      <!-- Galeria wspomnień (zdjęcia + krótkie wideo) -->
+      <div id="sb-gallery" aria-label="Galeria wspomnień">
+        <div id="sb-gallery-title">
+          <span id="sb-gallery-label">Wspomnienia</span>
+          <button class="sb-gallery-add-btn" id="sb-gallery-add" type="button">+ Dodaj zdjęcie</button>
+        </div>
+        <div id="sb-gallery-grid"></div>
+        <div id="sb-gallery-empty">Brak wspomnień. Kliknij „+ Dodaj zdjęcie".</div>
+        <input id="sb-gallery-file" type="file" accept="image/*,video/*" multiple style="display:none">
+      </div>
+
+    </div>
+  </div>
+</aside>
+
+<!-- STORY MODE OVERLAY ─────────────────────────────────────────────────── -->
+<div id="story-overlay" aria-hidden="true">
+  <div id="story-card" role="dialog" aria-modal="false" aria-labelledby="story-name">
+    <div id="story-progress"><div id="story-progress-bar"></div></div>
+    <div id="story-header">
+      <h3 id="story-name"></h3>
+      <span id="story-dates"></span>
+    </div>
+    <p id="story-bio"></p>
+    <div id="story-controls">
+      <button id="story-prev" type="button" aria-label="Poprzednia osoba">‹ Poprzednia</button>
+      <button id="story-pause" type="button" aria-label="Pauza / Wznów">⏸ Pauza</button>
+      <button id="story-next" type="button" aria-label="Następna osoba">Następna ›</button>
+      <button id="story-exit" type="button" aria-label="Zakończ opowieść">✕ Zakończ</button>
+    </div>
+    <div id="story-counter"></div>
+  </div>
+</div>
+
+<!-- LIGHTBOX ────────────────────────────────────────────────────────────── -->
+<div id="lightbox">
+  <div id="lb-overlay"></div>
+  <div id="lb-content">
+    <button id="lb-close">&#10005;</button>
+    <img id="lb-img" alt="">
+    <video id="lb-video" controls playsinline></video>
+    <p id="lb-caption"></p>
+  </div>
+</div>
+
+<!-- HELP TUTORIAL ───────────────────────────────────────────────────────── -->
+<section id="help-overlay" aria-hidden="true">
+  <div id="help-panel" role="dialog" aria-modal="true" aria-labelledby="help-title">
+    <nav id="help-nav" aria-label="Kroki samouczka">
+      <div id="help-title">HELP</div>
+      <div id="help-subtitle">Interaktywny samouczek obsługi, edycji i budowania drzewa od zera.</div>
+      <button class="help-step-btn active" type="button" data-help-step="0" onclick="showHelpStep(0)"><span class="help-step-num">1</span> Start</button>
+      <button class="help-step-btn" type="button" data-help-step="1" onclick="showHelpStep(1)"><span class="help-step-num">2</span> Nawigacja</button>
+      <button class="help-step-btn" type="button" data-help-step="2" onclick="showHelpStep(2)"><span class="help-step-num">3</span> Edycja osoby</button>
+      <button class="help-step-btn" type="button" data-help-step="3" onclick="showHelpStep(3)"><span class="help-step-num">4</span> Dodawanie rodziny</button>
+      <button class="help-step-btn" type="button" data-help-step="4" onclick="showHelpStep(4)"><span class="help-step-num">5</span> Avatary z buźkami</button>
+      <button class="help-step-btn" type="button" data-help-step="5" onclick="showHelpStep(5)"><span class="help-step-num">6</span> Zdjęcia i foldery</button>
+      <button class="help-step-btn" type="button" data-help-step="6" onclick="showHelpStep(6)"><span class="help-step-num">7</span> Praktyka</button>
+      <button class="help-step-btn" type="button" data-help-step="7" onclick="showHelpStep(7)"><span class="help-step-num">8</span> Zapis i eksport</button>
+    </nav>
+    <main id="help-content">
+      <button id="help-close" type="button" onclick="closeHelpTutorial()" aria-label="Zamknij samouczek">×</button>
+
+      <article class="help-step active" data-help-step="0">
+        <div class="help-kicker">Od czego zacząć</div>
+        <h2>To jest mapa rodziny. Klikasz osobę, a drzewo układa się wokół niej.</h2>
+        <p class="help-lead">Każda karta w środku drzewa może stać się centrum widoku. Po kliknięciu osoby otwiera się panel boczny z biografią, datami i przyciskami edycji.</p>
+        <div class="help-grid">
+          <div class="help-card">
+            <h3>Najprostszy rytm pracy</h3>
+            <ol>
+              <li>Wybierz osobę w drzewie.</li>
+              <li>Otwórz panel po prawej, jeśli jest schowany.</li>
+              <li>Kliknij ołówek przy imieniu.</li>
+              <li>Uzupełnij dane i zapisz.</li>
+            </ol>
+          </div>
+          <div class="help-card">
+            <h3>Co możesz zmieniać</h3>
+            <p>Imię, nazwisko, pełne imię, płeć, daty, miejsca, narodowość, portret, animację, wideo i biografię w kilku językach.</p>
+          </div>
+        </div>
+        <div class="help-checklist">
+          <button class="help-check" type="button" onclick="toggleHelpCheck(this)"><span>✓</span><span>Kliknij dowolną kartę osoby w drzewie.</span></button>
+          <button class="help-check" type="button" onclick="toggleHelpCheck(this)"><span>✓</span><span>Sprawdź panel boczny po prawej stronie.</span></button>
+        </div>
+      </article>
+
+      <article class="help-step" data-help-step="1">
+        <div class="help-kicker">Poruszanie się</div>
+        <h2>Górny pasek to sterowanie widokiem.</h2>
+        <p class="help-lead">Używaj strzałek do cofania i ponawiania wyboru, domku do powrotu do osoby głównej, wyszukiwarki do znalezienia konkretnej osoby oraz przycisków zoomu do dopasowania drzewa.</p>
+        <div class="help-grid">
+          <div class="help-card"><h3>Szukaj osoby</h3><p>Wpisz imię lub nazwisko w polu wyszukiwania i naciśnij Enter. Drzewo przejdzie do najlepszego wyniku.</p></div>
+          <div class="help-card"><h3>Centrowanie i zoom</h3><p>Przycisk z kółkiem centruje aktualną osobę. Plus i minus zmieniają skalę, a etykieta procentowa resetuje zoom.</p></div>
+        </div>
+        <div class="help-demo-bar">
+          <button class="help-action secondary" type="button" onclick="closeHelpTutorial(); navHome();">Pokaż osobę główną</button>
+          <button class="help-action secondary" type="button" onclick="closeHelpTutorial(); centerCurrent();">Wyśrodkuj aktualną osobę</button>
+        </div>
+      </article>
+
+      <article class="help-step" data-help-step="2">
+        <div class="help-kicker">Edycja</div>
+        <h2>Ołówek w panelu bocznym otwiera formularz osoby.</h2>
+        <p class="help-lead">Formularz zapisuje zmiany w przeglądarce. Żeby przenieść je do pliku projektu, użyj potem przycisku eksportu JS.</p>
+        <div class="help-grid">
+          <div class="help-card"><h3>Dane podstawowe</h3><p>Imię i nazwisko widoczne są na karcie. Pełne imię służy do dokładniejszego opisu w panelu.</p></div>
+          <div class="help-card"><h3>Daty i miejsca</h3><p>Datę możesz wpisać jako rok, rok-miesiąc albo pełną datę, np. 1982, 1982-04 lub 1982-04-15.</p></div>
+          <div class="help-card"><h3>Narodowość</h3><p>W tej wersji dostępna jest Polska oraz kraje sąsiadujące: Niemcy, Czechy, Słowacja, Ukraina, Białoruś, Litwa i Rosja.</p></div>
+          <div class="help-card"><h3>Biografia</h3><p>Zakładki PL, EN, ES i FR pozwalają zapisać opis osoby w różnych językach.</p></div>
+        </div>
+        <div class="help-demo-bar">
+          <button class="help-action" type="button" onclick="startHelpEditPractice()">Przećwicz edycję aktualnej osoby</button>
+        </div>
+      </article>
+
+      <article class="help-step" data-help-step="3">
+        <div class="help-kicker">Budowanie drzewa</div>
+        <h2>Nowe gałęzie dodajesz z panelu wybranej osoby.</h2>
+        <p class="help-lead">Najpierw ustaw centrum na osobie, od której chcesz budować rodzinę. Potem w panelu użyj przycisków dodawania rodzica, dziecka albo małżonka.</p>
+        <div class="help-grid">
+          <div class="help-card"><h3>Rodzic</h3><p>Dodaje osobę w pokoleniu wyżej. Jedna osoba może mieć maksymalnie dwoje widocznych rodziców.</p></div>
+          <div class="help-card"><h3>Dziecko</h3><p>Dodaje osobę w pokoleniu niżej i wiąże ją z aktualnie wybraną osobą.</p></div>
+          <div class="help-card"><h3>Małżonek</h3><p>Dodaje partnera/partnerkę po drugiej stronie pary. Program sam podpowiada przeciwną płeć, ale możesz ją zmienić.</p></div>
+          <div class="help-card"><h3>Połącz istniejącą osobę</h3><p>W trybie dodawania można wybrać osobę już istniejącą w drzewie i połączyć ją relacją zamiast tworzyć duplikat.</p></div>
+        </div>
+        <div class="help-demo-bar">
+          <button class="help-action" type="button" onclick="startHelpAddPractice('parent')">Ćwicz: dodaj rodzica</button>
+          <button class="help-action" type="button" onclick="startHelpAddPractice('child')">Ćwicz: dodaj dziecko</button>
+          <button class="help-action" type="button" onclick="startHelpAddPractice('spouse')">Ćwicz: dodaj małżonka</button>
+        </div>
+      </article>
+
+      <article class="help-step" data-help-step="4">
+        <div class="help-kicker">Avatary</div>
+        <h2>Możesz używać gotowych buziek z folderu projektu.</h2>
+        <p class="help-lead">Jeśli osoba nie ma własnego portretu, aplikacja pokazuje lokalny avatar według wieku i płci. Możesz też wpisać ścieżkę do wybranej buźki w polu „Zdjęcie portretowe”.</p>
+        <div class="avatar-lab">
+          <div class="help-card">
+            <img id="help-avatar-preview" src="adult_f.png" alt="Podgląd avatara">
+          </div>
+          <div>
+            <div class="avatar-choice-grid">
+              <button class="avatar-choice active" type="button" onclick="selectHelpAvatar(this,'adult_f.png')"><img src="adult_f.png" alt="">Dorosła kobieta</button>
+              <button class="avatar-choice" type="button" onclick="selectHelpAvatar(this,'adult_m.png')"><img src="adult_m.png" alt="">Dorosły mężczyzna</button>
+              <button class="avatar-choice" type="button" onclick="selectHelpAvatar(this,'child_f.png')"><img src="child_f.png" alt="">Dziewczynka</button>
+              <button class="avatar-choice" type="button" onclick="selectHelpAvatar(this,'child_m.png')"><img src="child_m.png" alt="">Chłopiec</button>
+              <button class="avatar-choice" type="button" onclick="selectHelpAvatar(this,'elder_f.png')"><img src="elder_f.png" alt="">Seniorka</button>
+              <button class="avatar-choice" type="button" onclick="selectHelpAvatar(this,'elder_m.png')"><img src="elder_m.png" alt="">Senior</button>
+            </div>
+            <div class="help-card" style="margin-top:12px">
+              <h3>Jak wpisać avatar</h3>
+              <p>W formularzu osoby, w polu „Zdjęcie portretowe”, wpisz nazwę pliku, np. <strong id="help-avatar-path">adult_f.png</strong>. Portrety osób z folderu <strong>p</strong> wpisuj jako np. <strong>p/ola.png</strong>.</p>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="help-step" data-help-step="5">
+        <div class="help-kicker">Zdjęcia i foldery</div>
+        <h2>Portret działa najlepiej, gdy plik leży w projekcie, a w polu jest ścieżka względna.</h2>
+        <p class="help-lead">Aplikacja nie przenosi zdjęć sama do folderu. Najpierw wkładasz JPG/PNG do odpowiedniego katalogu, potem wpisujesz albo wybierasz ścieżkę w formularzu osoby.</p>
+        <div class="help-grid">
+          <div class="help-card">
+            <h3>Gdzie wkładać zdjęcia</h3>
+            <ul>
+              <li><strong>p/</strong> - portrety konkretnych osób, np. <strong>p/ola.jpg</strong>.</li>
+              <li><strong>folder główny</strong> - szybkie avatary, np. <strong>adult_f.png</strong>.</li>
+              <li><strong>assets/</strong> - grafiki interfejsu, tła i ozdobniki.</li>
+            </ul>
+          </div>
+          <div class="help-card">
+            <h3>Jak wybrać portret</h3>
+            <ol>
+              <li>Skopiuj zdjęcie do folderu <strong>p</strong> w projekcie.</li>
+              <li>Otwórz osobę i kliknij ołówek.</li>
+              <li>W polu „Zdjęcie portretowe” wpisz <strong>p/nazwa-pliku.jpg</strong>.</li>
+              <li>Zapisz i sprawdź miniaturę na karcie oraz w panelu.</li>
+            </ol>
+          </div>
+          <div class="help-card">
+            <h3>Selekcja pliku</h3>
+            <p>Przycisk wyboru zdjęcia pomaga przepisać nazwę pliku do pola. Jeśli zdjęcie ma zostać na stałe, musi nadal fizycznie leżeć w folderze projektu.</p>
+          </div>
+          <div class="help-card">
+            <h3>Typowe błędy</h3>
+            <p>Nie używaj ścieżek z pulpitu typu <strong>C:\...</strong>. W drzewie zapisuj krótkie ścieżki względne: <strong>p/jan.jpg</strong>, <strong>p/maria.png</strong> albo <strong>adult_m.png</strong>.</p>
+          </div>
+        </div>
+        <div class="help-demo-bar">
+          <button class="help-action" type="button" onclick="startHelpEditPractice()">Otwórz formularz i przećwicz zdjęcie</button>
+          <button class="help-action secondary" type="button" onclick="selectHelpAvatar(document.querySelector('.avatar-choice'), 'p/ola.png'); showHelpStep(4);">Pokaż przykład z p/ola.png</button>
+        </div>
+      </article>
+
+      <article class="help-step" data-help-step="6">
+        <div class="help-kicker">Praktyka</div>
+        <h2>Zbuduj małe drzewo od zera w osobnym drzewie do nauki.</h2>
+        <p class="help-lead">Po kliknięciu startu aplikacja przełączy się na osobną piaskownicę. Prawdziwe drzewo zostaje nietknięte, a ćwiczenia zapisują się w oddzielnym miejscu przeglądarki.</p>
+        <div class="help-grid">
+          <div class="help-card">
+            <h3>1. Osoba startowa</h3>
+            <p>W drzewie nauki edytuj osobę startową i ustaw portret, np. <strong>p/ola.png</strong>. Zapisz.</p>
+          </div>
+          <div class="help-card">
+            <h3>2. Rodzice</h3>
+            <p>Kliknij „+ Rodzic” dwa razy. Dla pierwszej osoby wpisz np. <strong>p/jan.png</strong>, dla drugiej <strong>p/maria.png</strong>.</p>
+          </div>
+          <div class="help-card">
+            <h3>3. Małżonek i dziecko</h3>
+            <p>Dodaj małżonka, potem dziecko. Portrety możesz wziąć z <strong>p/piotr.png</strong>, <strong>p/maja.png</strong> albo z avatarów <strong>adult_m.png</strong> i <strong>child_f.png</strong>.</p>
+          </div>
+          <div class="help-card">
+            <h3>4. Kontrola</h3>
+            <p>Wyśrodkuj drzewo, sprawdź czy zdjęcia są widoczne, a potem użyj „↓ JS”, żeby zapisać dane poza przeglądarką.</p>
+          </div>
+        </div>
+        <div class="help-checklist">
+          <button class="help-check" type="button" onclick="toggleHelpCheck(this)"><span>✓</span><span>Ustaw portret osoby startowej z folderu p.</span></button>
+          <button class="help-check" type="button" onclick="toggleHelpCheck(this)"><span>✓</span><span>Dodaj dwóch rodziców i wpisz im portrety.</span></button>
+          <button class="help-check" type="button" onclick="toggleHelpCheck(this)"><span>✓</span><span>Dodaj małżonka oraz dziecko.</span></button>
+          <button class="help-check" type="button" onclick="toggleHelpCheck(this)"><span>✓</span><span>Wyeksportuj dane przyciskiem ↓ JS.</span></button>
+        </div>
+        <div class="help-demo-bar">
+          <button class="help-action" type="button" onclick="startHelpPracticeTree()">Utwórz osobne drzewo do nauki</button>
+          <button class="help-action secondary" type="button" onclick="startHelpAddPractice('parent')">Od razu dodaj rodzica</button>
+        </div>
+      </article>
+
+      <article class="help-step" data-help-step="7">
+        <div class="help-kicker">Zapis</div>
+        <h2>Po edycji pamiętaj o eksporcie.</h2>
+        <p class="help-lead">Przycisk „Zapisz” utrwala zmiany w tej przeglądarce. Przycisk „↓ JS” pobiera plik danych, który możesz zachować razem z projektem. PDF i druk służą do udostępnienia widoku drzewa.</p>
+        <div class="help-grid">
+          <div class="help-card"><h3>Zapisz</h3><p>Zapisuje formularz osoby i przebudowuje drzewo.</p></div>
+          <div class="help-card"><h3>↓ JS</h3><p>Eksportuje aktualne dane osób do pliku JavaScript.</p></div>
+          <div class="help-card"><h3>PDF</h3><p>Tworzy obraz drzewa do udostępnienia lub archiwizacji.</p></div>
+          <div class="help-card"><h3>Reset</h3><p>Przywraca dane startowe z pliku projektu. Używaj ostrożnie.</p></div>
+        </div>
+      </article>
+
+      <div class="help-footer">
+        <button class="help-action secondary" type="button" onclick="moveHelpStep(-1)">Wstecz</button>
+        <button class="help-action" type="button" onclick="moveHelpStep(1)">Dalej</button>
+      </div>
+    </main>
+  </div>
+</section>
+
+<!-- BOOK COVER (shown only on first visit) ──────────────────────────────── -->
+<div id="book-cover" class="hidden" aria-hidden="true">
+  <div id="cover-page">
+    <div class="cover-dust" aria-hidden="true"></div>
+    <div class="cover-glow-ring" aria-hidden="true"></div>
+    <div class="cover-bookmark" aria-hidden="true"></div>
+    <div class="cover-seal" aria-hidden="true">Eliadora</div>
+    <div class="cover-spine" aria-hidden="true"><span>Liber Genealogiae</span></div>
+    <div class="cover-page-edge" aria-hidden="true"></div>
+    <div class="cover-corner cover-corner-tl" aria-hidden="true"></div>
+    <div class="cover-corner cover-corner-tr" aria-hidden="true"></div>
+    <div class="cover-corner cover-corner-bl" aria-hidden="true"></div>
+    <div class="cover-corner cover-corner-br" aria-hidden="true"></div>
+    <div class="cover-clasp cover-clasp-top" aria-hidden="true"></div>
+    <div class="cover-clasp cover-clasp-bottom" aria-hidden="true"></div>
+    <div class="cover-side cover-side-left" aria-hidden="true">
+      <div class="cover-medallion"></div>
+      <div class="cover-medallion"></div>
+      <div class="cover-medallion"></div>
+    </div>
+    <div class="cover-side cover-side-right" aria-hidden="true">
+      <div class="cover-medallion"></div>
+      <div class="cover-medallion"></div>
+      <div class="cover-medallion"></div>
+    </div>
+    <div class="cover-rune-strip" aria-hidden="true">
+      <span>ANNI</span><span>SANGUIS</span><span>DOMUS</span><span>MEMORIA</span><span>RADICES</span>
+    </div>
+    <div id="cover-centerpiece">
+      <div id="cover-title">Eliadora</div>
+      <div id="cover-family" data-family>&nbsp;</div>
+
+    <!-- White Tree of Gondor — heraldic style, inline SVG -->
+    <svg id="cover-tree-svg" viewBox="0 0 400 440" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <defs>
+        <radialGradient id="cover-tree-glow" cx="50%" cy="55%" r="60%">
+          <stop offset="0%" stop-color="#fff4d0" stop-opacity="0.8"/>
+          <stop offset="100%" stop-color="#fff4d0" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="cover-tree-fill" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#fff8e0"/>
+          <stop offset="100%" stop-color="#e8d49a"/>
+        </linearGradient>
+        <radialGradient id="cover-leaf-fill" cx="35%" cy="30%" r="80%">
+          <stop offset="0%" stop-color="#fff8e0"/>
+          <stop offset="100%" stop-color="#dcc488"/>
+        </radialGradient>
+      </defs>
+
+      <!-- Faint glow halo behind the tree -->
+      <ellipse cx="200" cy="240" rx="180" ry="210" fill="url(#cover-tree-glow)"/>
+
+      <!-- Seven stars in an arc above the crown (Gondor's seven stars) -->
+      <g fill="#f4d878" stroke="#b88a3a" stroke-width="0.5">
+        <g transform="translate(110,50)"><polygon points="0,-7 1.7,-1.7 7,-1.7 2.5,1.7 4.3,7 0,3.5 -4.3,7 -2.5,1.7 -7,-1.7 -1.7,-1.7"/></g>
+        <g transform="translate(145,34)"><polygon points="0,-7 1.7,-1.7 7,-1.7 2.5,1.7 4.3,7 0,3.5 -4.3,7 -2.5,1.7 -7,-1.7 -1.7,-1.7"/></g>
+        <g transform="translate(180,24)"><polygon points="0,-8 2,-2 8,-2 3,2 5,8 0,4 -5,8 -3,2 -8,-2 -2,-2"/></g>
+        <g transform="translate(200,18)"><polygon points="0,-10 2.5,-2.5 10,-2.5 3.5,2.5 6.5,10 0,5 -6.5,10 -3.5,2.5 -10,-2.5 -2.5,-2.5"/></g>
+        <g transform="translate(220,24)"><polygon points="0,-8 2,-2 8,-2 3,2 5,8 0,4 -5,8 -3,2 -8,-2 -2,-2"/></g>
+        <g transform="translate(255,34)"><polygon points="0,-7 1.7,-1.7 7,-1.7 2.5,1.7 4.3,7 0,3.5 -4.3,7 -2.5,1.7 -7,-1.7 -1.7,-1.7"/></g>
+        <g transform="translate(290,50)"><polygon points="0,-7 1.7,-1.7 7,-1.7 2.5,1.7 4.3,7 0,3.5 -4.3,7 -2.5,1.7 -7,-1.7 -1.7,-1.7"/></g>
+      </g>
+
+      <!-- Royal crown of Gondor -->
+      <g stroke="#b88a3a" stroke-width="0.9" stroke-linejoin="round">
+        <!-- Crown band -->
+        <path d="M168 80 L232 80 L228 92 L172 92 Z" fill="#e8c474"/>
+        <!-- Crown points (5 spires) -->
+        <path d="M168 80 L172 60 L180 80 Z" fill="#e8c474"/>
+        <path d="M184 80 L188 64 L196 80 Z" fill="#e8c474"/>
+        <path d="M200 80 L195 56 L205 56 L200 80 Z" fill="#f0d480"/>
+        <path d="M204 80 L208 64 L216 80 Z" fill="#e8c474"/>
+        <path d="M220 80 L228 60 L232 80 Z" fill="#e8c474"/>
+        <!-- Side wings on central spire (smaller, decorative) -->
+        <path d="M193 60 L188 54 L191 62 Z" fill="#e8c474" opacity="0.85"/>
+        <path d="M207 60 L212 54 L209 62 Z" fill="#e8c474" opacity="0.85"/>
+        <!-- Jewels -->
+        <circle cx="200" cy="51" r="2.5" fill="#fff4d0"/>
+        <circle cx="180" cy="86" r="1.5" fill="#fff4d0"/>
+        <circle cx="220" cy="86" r="1.5" fill="#fff4d0"/>
+        <circle cx="200" cy="86" r="1.8" fill="#fff4d0"/>
+      </g>
+
+      <!-- White Tree of Gondor — trunk and branches -->
+      <g stroke="#a87830" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round" fill="url(#cover-tree-fill)">
+        <!-- Main trunk (slimmer, more elegant, with roots at base) -->
+        <path d="
+          M195 410
+          C 191 388, 188 360, 192 330
+          C 190 305, 193 280, 196 252
+          C 197 232, 198 215, 199 198
+          C 199 180, 200 165, 200 100
+          C 200 165, 201 180, 201 198
+          C 202 215, 203 232, 204 252
+          C 207 280, 210 305, 208 330
+          C 212 360, 209 388, 205 410
+          Z"/>
+
+        <!-- Roots spreading at base -->
+        <path d="M195 408 C 184 412, 168 414, 148 410 C 162 416, 178 416, 195 414 Z"/>
+        <path d="M205 408 C 216 412, 232 414, 252 410 C 238 416, 222 416, 205 414 Z"/>
+        <path d="M198 408 C 190 416, 178 420, 162 422 C 178 422, 192 420, 200 416 Z"/>
+        <path d="M202 408 C 210 416, 222 420, 238 422 C 222 422, 208 420, 200 416 Z"/>
+
+        <!-- Lower branches going outward -->
+        <path d="
+          M193 332
+          C 174 322, 152 308, 130 290
+          C 118 280, 106 266, 96 252
+          C 106 268, 120 282, 134 296
+          C 156 314, 176 326, 192 334
+          Z"/>
+        <path d="
+          M207 332
+          C 226 322, 248 308, 270 290
+          C 282 280, 294 266, 304 252
+          C 294 268, 280 282, 266 296
+          C 244 314, 224 326, 208 334
+          Z"/>
+
+        <!-- Mid-low branches -->
+        <path d="
+          M194 285
+          C 172 270, 148 252, 124 232
+          C 110 220, 96 204, 84 188
+          C 96 206, 108 222, 122 238
+          C 146 260, 170 278, 192 288
+          Z"/>
+        <path d="
+          M206 285
+          C 228 270, 252 252, 276 232
+          C 290 220, 304 204, 316 188
+          C 304 206, 292 222, 278 238
+          C 254 260, 230 278, 208 288
+          Z"/>
+
+        <!-- Mid branches -->
+        <path d="
+          M195 240
+          C 174 220, 152 196, 134 168
+          C 122 150, 114 132, 110 116
+          C 116 132, 126 150, 138 168
+          C 156 192, 174 214, 192 234
+          C 193 236, 194 238, 195 240
+          Z"/>
+        <path d="
+          M205 240
+          C 226 220, 248 196, 266 168
+          C 278 150, 286 132, 290 116
+          C 284 132, 274 150, 262 168
+          C 244 192, 226 214, 208 234
+          C 207 236, 206 238, 205 240
+          Z"/>
+
+        <!-- Upper branches -->
+        <path d="
+          M197 200
+          C 184 180, 170 156, 158 130
+          C 152 116, 148 102, 148 92
+          C 150 104, 156 118, 164 134
+          C 176 156, 188 178, 196 198
+          Z"/>
+        <path d="
+          M203 200
+          C 216 180, 230 156, 242 130
+          C 248 116, 252 102, 252 92
+          C 250 104, 244 118, 236 134
+          C 224 156, 212 178, 204 198
+          Z"/>
+
+        <!-- Top branches (reaching skyward, slimmer) -->
+        <path d="
+          M198 165
+          C 192 145, 184 122, 178 105
+          C 174 96, 174 90, 178 86
+          C 176 92, 180 102, 186 116
+          C 192 132, 196 150, 198 164
+          Z"/>
+        <path d="
+          M202 165
+          C 208 145, 216 122, 222 105
+          C 226 96, 226 90, 222 86
+          C 224 92, 220 102, 214 116
+          C 208 132, 204 150, 202 164
+          Z"/>
+      </g>
+
+      <!-- LEAVES / BLOSSOMS — many small white "petals" giving the iconic Gondor look -->
+      <g fill="url(#cover-leaf-fill)" stroke="#a87830" stroke-width="0.6">
+        <!-- Tips of branches (extra prominent blossoms) -->
+        <ellipse cx="96" cy="252" rx="7" ry="11" transform="rotate(-30 96 252)"/>
+        <ellipse cx="84" cy="188" rx="7" ry="11" transform="rotate(-22 84 188)"/>
+        <ellipse cx="110" cy="116" rx="7" ry="11" transform="rotate(-12 110 116)"/>
+        <ellipse cx="148" cy="92" rx="6" ry="10" transform="rotate(-8 148 92)"/>
+        <ellipse cx="252" cy="92" rx="6" ry="10" transform="rotate(8 252 92)"/>
+        <ellipse cx="290" cy="116" rx="7" ry="11" transform="rotate(12 290 116)"/>
+        <ellipse cx="316" cy="188" rx="7" ry="11" transform="rotate(22 316 188)"/>
+        <ellipse cx="304" cy="252" rx="7" ry="11" transform="rotate(30 304 252)"/>
+
+        <!-- Mid-branch clusters -->
+        <ellipse cx="120" cy="232" rx="4.5" ry="7" transform="rotate(-28 120 232)"/>
+        <ellipse cx="108" cy="266" rx="4" ry="6" transform="rotate(-32 108 266)"/>
+        <ellipse cx="140" cy="200" rx="4" ry="6" transform="rotate(-20 140 200)"/>
+        <ellipse cx="124" cy="160" rx="4.5" ry="7" transform="rotate(-18 124 160)"/>
+        <ellipse cx="158" cy="130" rx="4" ry="6" transform="rotate(-14 158 130)"/>
+        <ellipse cx="242" cy="130" rx="4" ry="6" transform="rotate(14 242 130)"/>
+        <ellipse cx="276" cy="160" rx="4.5" ry="7" transform="rotate(18 276 160)"/>
+        <ellipse cx="260" cy="200" rx="4" ry="6" transform="rotate(20 260 200)"/>
+        <ellipse cx="280" cy="232" rx="4.5" ry="7" transform="rotate(28 280 232)"/>
+        <ellipse cx="292" cy="266" rx="4" ry="6" transform="rotate(32 292 266)"/>
+
+        <!-- Inner leaves along branches -->
+        <ellipse cx="160" cy="296" rx="3" ry="5" transform="rotate(-40 160 296)"/>
+        <ellipse cx="176" cy="270" rx="3" ry="5" transform="rotate(-35 176 270)"/>
+        <ellipse cx="148" cy="270" rx="3" ry="5" transform="rotate(-30 148 270)"/>
+        <ellipse cx="166" cy="240" rx="3" ry="5" transform="rotate(-25 166 240)"/>
+        <ellipse cx="172" cy="200" rx="3" ry="5" transform="rotate(-20 172 200)"/>
+        <ellipse cx="184" cy="170" rx="2.8" ry="4.5" transform="rotate(-15 184 170)"/>
+        <ellipse cx="190" cy="140" rx="2.5" ry="4"/>
+        <ellipse cx="210" cy="140" rx="2.5" ry="4"/>
+        <ellipse cx="216" cy="170" rx="2.8" ry="4.5" transform="rotate(15 216 170)"/>
+        <ellipse cx="228" cy="200" rx="3" ry="5" transform="rotate(20 228 200)"/>
+        <ellipse cx="234" cy="240" rx="3" ry="5" transform="rotate(25 234 240)"/>
+        <ellipse cx="252" cy="270" rx="3" ry="5" transform="rotate(30 252 270)"/>
+        <ellipse cx="224" cy="270" rx="3" ry="5" transform="rotate(35 224 270)"/>
+        <ellipse cx="240" cy="296" rx="3" ry="5" transform="rotate(40 240 296)"/>
+      </g>
+
+      <!-- Decorative ground line -->
+      <path d="M70 422 Q 200 434 330 422" stroke="#b88a3a" stroke-width="1" fill="none" opacity="0.7"/>
+      <path d="M90 428 Q 200 436 310 428" stroke="#b88a3a" stroke-width="0.6" fill="none" opacity="0.5"/>
+    </svg>
+
+    <div id="cover-subtitle" data-cover-subtitle>Drzewo genealogiczne rodu</div>
+    <div id="cover-actions">
+      <button id="cover-open-btn" onclick="openBookCover()" data-cover-open>Otwórz księgę</button>
+      <button id="cover-help-btn" onclick="openHelpTutorial()" type="button">HELP</button>
+    </div>
+    </div>
+  </div>
+</div>
+
+<script src="vendor/d3.min.js"></script>
+<script src="vendor/jspdf.umd.min.js"></script>
+<script src="eliadora.i18n.js"></script>
+<script src="eliadora-pure.js"></script>
+<script src="eliadora-storage.js"></script>
+<script src="eliadora.js"></script>
+</body>
+</html>
